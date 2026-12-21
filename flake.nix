@@ -30,19 +30,22 @@
         }
       );
 
-      checks = forAllSystems (
-        system:
+      lib.nixosTests =
+        {
+          system,
+          package ? self.packages.${system}.motion-captcha-bot,
+        }:
         let
           pkgs = nixpkgs.legacyPackages.${system};
         in
         nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           nixos-service = import ./nix/tests/service.nix {
-            inherit pkgs;
+            inherit pkgs package;
             module = self.nixosModules.default;
-            package = self.packages.${system}.motion-captcha-bot;
           };
-        }
-      );
+        };
+
+      checks = forAllSystems (system: self.lib.nixosTests { inherit system; });
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
 
